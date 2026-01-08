@@ -130,7 +130,7 @@ class AttSpikingBasicBlock(nn.Module):
     expansion = 1
 
     def __init__(self, in_planes, planes, stride):
-        super(AttSpikingBasicBlock2, self).__init__()
+        super(AttSpikingBasicBlock, self).__init__()
         self.conv1 = nn.Conv1d(in_planes, planes, 3, stride, 1, bias=False)
         self.bn1 = nn.BatchNorm1d(planes)
         self.conv2 = nn.Conv1d(planes, planes, 3, 1, 1, bias=False)
@@ -169,6 +169,21 @@ class AttSpikingBasicBlock(nn.Module):
         out = self.spike_func2(out)
 
         return out
+
+class BLock_Layer(nn.Module):
+    def __init__(self, block, in_planes, planes, num_block, downsample):
+        super(BLock_Layer, self).__init__()
+        layers = []
+        if downsample:
+            layers.append(block(in_planes, planes, 2))
+        else:
+            layers.append(block(in_planes, planes, 1))
+        for _ in range(1, num_block):
+            layers.append(block(planes, planes, 1))
+        self.execute = nn.Sequential(*layers)
+
+    def forward(self, x):
+        return self.execute(x)
 
 class SpikingResNet18(nn.Module):
     def __init__(self, block=SpikingBasicBlock):
@@ -265,4 +280,5 @@ class MRASNN(nn.Module):
         for t in range(TimeStep):
             o += out[t * bs:(t + 1) * bs, ...]
         o /= TimeStep
+
         return o
